@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Wishlist - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+          Saved in Wishlist
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.875rem;">
+          Items you've bookmarked for later. Move them to your cart when ready to purchase.
+        </p>
+      </div>
+
+      <div class="products-grid" id="wishlist-grid">
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted);">
+          Loading your wishlist...
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    const WishlistPage = {
+      async init() {
+        if (!Auth.isLoggedIn()) {
+          document.getElementById('wishlist-grid').innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">🤍</div>
+              <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Sign In to View Wishlist</h3>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Save your favorite items across devices.</p>
+              <button class="btn btn-primary" onclick="App.openAuthModal('login')">Sign In</button>
+            </div>
+          `;
+          return;
+        }
+
+        try {
+          const items = await apiFetch('/wishlist');
+          this.render(items);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      render(items) {
+        const grid = document.getElementById('wishlist-grid');
+
+        if (!items || items.length === 0) {
+          grid.innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">✨</div>
+              <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Your Wishlist is Empty</h3>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Explore our categories and click the heart icon to save products.</p>
+              <a href="/products.html" class="btn btn-primary">Browse Catalog &rarr;</a>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = items.map(p => `
+          <div class="product-card">
+            <div class="product-card-img-wrap" onclick="window.location.href='/product-detail.html?id=${p.product_id}'" style="cursor: pointer;">
+              <img src="${p.image_url}" alt="${p.name}" loading="lazy">
+              ${p.discount_percent > 0 ? `<span class="product-discount-badge">${p.discount_percent}% OFF</span>` : ''}
+              <button class="product-wishlist-btn active" title="Remove from wishlist" onclick="event.stopPropagation(); WishlistPage.removeItem(${p.product_id})">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+              </button>
+            </div>
+            <div class="product-card-body">
+              <span class="product-category-tag">${p.category_name}</span>
+              <h3 class="product-title" onclick="window.location.href='/product-detail.html?id=${p.product_id}'" style="cursor: pointer;">${p.name}</h3>
+              <div class="product-pricing">
+                <span class="final-price">${formatCurrency(p.final_price)}</span>
+                ${p.discount_percent > 0 ? `<span class="mrp-price">${formatCurrency(p.price)}</span>` : ''}
+              </div>
+              <div class="product-card-actions">
+                ${p.stock > 0 ? `
+                  <button class="btn btn-primary btn-block btn-sm" onclick="WishlistPage.moveToCart(${p.product_id})">
+                    Move to Cart
+                  </button>
+                ` : `
+                  <button class="btn btn-secondary btn-block btn-sm" onclick="window.location.href='/product-detail.html?id=${p.product_id}'">
+                    Notify Me
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      async moveToCart(productId) {
+        try {
+          const res = await apiFetch('/wishlist/move-to-cart', {
+            method: 'POST',
+            body: JSON.stringify({ productId })
+          });
+          showToast(res.message, 'success');
+          App.loadUserState();
+          this.init();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async removeItem(productId) {
+        try {
+          await apiFetch('/wishlist/toggle', {
+            method: 'POST',
+            body: JSON.stringify({ productId })
+          });
+          showToast('Removed from wishlist.', 'info');
+          App.loadUserState();
+          this.init();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      WishlistPage.init();
+    });
+  </script>
+</body>
+</html>

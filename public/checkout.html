@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 2rem;
+      align-items: start;
+    }
+    .step-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .step-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background-color: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8125rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .address-card {
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .address-card.selected {
+      border-color: var(--primary);
+      background-color: var(--primary-light);
+    }
+    .payment-tab-btn {
+      padding: 0.75rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: var(--transition);
+      color: var(--text-main);
+    }
+    .payment-tab-btn.active {
+      border-color: var(--primary);
+      background-color: var(--primary-light);
+      color: var(--primary);
+    }
+    @media (max-width: 860px) {
+      .checkout-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-main);">Secure Checkout</h1>
+        <p style="font-size: 0.875rem; color: var(--text-muted);">Please review your delivery location, consent, and payment method.</p>
+      </div>
+
+      <div class="checkout-layout">
+        <!-- Main Checkout Form Steps -->
+        <div>
+          <!-- Step 1: Delivery Address -->
+          <div class="step-card">
+            <div class="step-card-header">
+              <span class="step-num">1</span>
+              <h2 style="font-size: 1.15rem; font-weight: 700;">Delivery Address</h2>
+            </div>
+            
+            <div id="saved-addresses-list">
+              <div style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Loading saved addresses...</div>
+            </div>
+
+            <!-- Add New Address Toggle / Form -->
+            <button class="btn btn-outline btn-sm" onclick="CheckoutPage.toggleNewAddressForm()" style="margin-top: 0.5rem;">
+              + Add New Delivery Address
+            </button>
+
+            <div id="new-address-form" style="display: none; background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-top: 1rem;">
+              <h4 style="font-weight: 700; margin-bottom: 0.75rem;">New Address Details</h4>
+              <div class="form-group">
+                <label class="form-label">Address Label (Home / Work / Other)</label>
+                <input type="text" id="new-addr-label" class="form-control" placeholder="e.g. Home" value="Home">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Full Postal Address</label>
+                <textarea id="new-addr-full" class="form-control" rows="2" placeholder="Building, Street, Landmark, City, Pincode" required></textarea>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                  <label class="form-label">Latitude (GPS)</label>
+                  <input type="number" step="0.0001" id="new-addr-lat" class="form-control" value="12.9716">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Longitude (GPS)</label>
+                  <input type="number" step="0.0001" id="new-addr-lng" class="form-control" value="77.6412">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="CheckoutPage.saveNewAddress()">Save Address</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Live Location Consent (Main Highlight) -->
+          <div class="step-card" style="border-left: 4px solid var(--primary);">
+            <div class="step-card-header">
+              <span class="step-num" style="background-color: var(--primary);">2</span>
+              <h2 style="font-size: 1.15rem; font-weight: 700;">Live Location Sharing (Real-Time Tracking)</h2>
+            </div>
+            
+            <div style="background-color: var(--primary-light); border: 1px solid rgba(37,99,235,0.2); border-radius: var(--radius-md); padding: 1.25rem;">
+              <label style="display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer;">
+                <input type="checkbox" id="consent-checkbox" checked style="width: 20px; height: 20px; accent-color: var(--primary); margin-top: 2px;">
+                <div>
+                  <strong style="font-size: 0.95rem; color: var(--text-main); display: block; margin-bottom: 0.25rem;">
+                    Share my live location with the delivery partner?
+                  </strong>
+                  <p style="font-size: 0.8125rem; color: var(--text-muted); line-height: 1.5;">
+                    🛰️ When enabled, the delivery partner sees your live location approaching on their Leaflet map while your order is <strong>"Out for Delivery"</strong>. Location tracking stops automatically once marked <strong>"Delivered"</strong>.
+                  </p>
+                  <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    <em>(If unchecked or GPS is disabled, our system safely falls back to your static delivery address pin.)</em>
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 3: Payment Method & Simulation -->
+          <div class="step-card">
+            <div class="step-card-header">
+              <span class="step-num">3</span>
+              <h2 style="font-size: 1.15rem; font-weight: 700;">Payment Options</h2>
+            </div>
+
+            <!-- Payment Type Tabs -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem;">
+              <button type="button" class="payment-tab-btn active" id="tab-btn-UPI" onclick="CheckoutPage.selectPaymentTab('UPI')">
+                <span>📱 UPI / QR</span>
+              </button>
+              <button type="button" class="payment-tab-btn" id="tab-btn-CARD" onclick="CheckoutPage.selectPaymentTab('CARD')">
+                <span>💳 Card</span>
+              </button>
+              <button type="button" class="payment-tab-btn" id="tab-btn-COD" onclick="CheckoutPage.selectPaymentTab('COD')">
+                <span>💵 Cash on Delivery</span>
+              </button>
+            </div>
+
+            <!-- Tab Content: UPI -->
+            <div id="payment-panel-UPI">
+              <div style="background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; text-align: center;">
+                <div style="background: #ffffff; padding: 1rem; display: inline-block; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1rem;">
+                  <!-- Mock QR code -->
+                  <svg width="140" height="140" viewBox="0 0 100 100">
+                    <rect width="100" height="100" fill="#fff"/>
+                    <rect x="10" y="10" width="30" height="30" fill="#000"/>
+                    <rect x="15" y="15" width="20" height="20" fill="#fff"/>
+                    <rect x="20" y="20" width="10" height="10" fill="#000"/>
+                    <rect x="60" y="10" width="30" height="30" fill="#000"/>
+                    <rect x="65" y="15" width="20" height="20" fill="#fff"/>
+                    <rect x="70" y="20" width="10" height="10" fill="#000"/>
+                    <rect x="10" y="60" width="30" height="30" fill="#000"/>
+                    <rect x="15" y="65" width="20" height="20" fill="#fff"/>
+                    <rect x="20" y="70" width="10" height="10" fill="#000"/>
+                    <rect x="50" y="50" width="10" height="10" fill="#000"/>
+                    <rect x="70" y="60" width="15" height="15" fill="#000"/>
+                    <rect x="50" y="75" width="20" height="15" fill="#000"/>
+                  </svg>
+                </div>
+                <div style="font-weight: 700; margin-bottom: 0.25rem;">Scan with any UPI App or Enter VPA</div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 1rem;">GPay, PhonePe, Paytm, BHIM</div>
+                <div class="form-group" style="max-width: 320px; margin: 0 auto;">
+                  <input type="text" class="form-control" value="presentation@findyours" readonly style="text-align: center; font-weight: 600;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab Content: CARD -->
+            <div id="payment-panel-CARD" style="display: none;">
+              <div style="background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem;">
+                <div class="form-group">
+                  <label class="form-label">Card Number</label>
+                  <input type="text" class="form-control" value="4532 •••• •••• 8892" readonly>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                  <div class="form-group">
+                    <label class="form-label">Valid Thru</label>
+                    <input type="text" class="form-control" value="08/29" readonly>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">CVV</label>
+                    <input type="password" class="form-control" value="789" readonly>
+                  </div>
+                </div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem;">
+                  💳 Simulated Test Gateway ready with Instant Authentication.
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab Content: COD -->
+            <div id="payment-panel-COD" style="display: none;">
+              <div style="background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem;">
+                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">Cash on Delivery</div>
+                <p style="font-size: 0.875rem; color: var(--text-muted);">
+                  Pay in cash or digital UPI to the delivery executive when your package arrives at your doorstep.
+                </p>
+              </div>
+            </div>
+
+            <!-- Presentation Simulation Buttons -->
+            <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="CheckoutPage.simulatePaymentFailure()" style="color: var(--danger); border-color: var(--danger);">
+                ⚠️ Simulate Gateway Failure
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar: Order Breakdown & Complete Purchase Button -->
+        <div>
+          <div class="step-card" style="position: sticky; top: 100px;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">Order Summary</h3>
+            
+            <div id="checkout-items-preview" style="max-height: 200px; overflow-y: auto; margin-bottom: 1rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem;">
+              <!-- Items preview -->
+            </div>
+
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span id="co-subtotal">₹0</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Fee</span>
+              <span id="co-shipping">₹0</span>
+            </div>
+            <div class="summary-row">
+              <span>GST (18%)</span>
+              <span id="co-gst">₹0</span>
+            </div>
+            <div class="summary-row" id="co-coupon-row" style="display: none; color: var(--success); font-weight: 600;">
+              <span>Coupon Discount (<span id="co-coupon-code"></span>)</span>
+              <span id="co-discount">-₹0</span>
+            </div>
+
+            <div class="summary-row total">
+              <span>Grand Total</span>
+              <span id="co-total" style="color: var(--primary);">₹0</span>
+            </div>
+
+            <button id="place-order-btn" class="btn btn-primary btn-block btn-lg" style="margin-top: 1.5rem;" onclick="CheckoutPage.placeOrder()">
+              Confirm & Place Order &rarr;
+            </button>
+
+            <div style="margin-top: 1rem; text-align: center; font-size: 0.75rem; color: var(--text-muted);">
+              ✅ Real SQLite record will be created in <code>orders</code> table.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let selectedAddressId = null;
+    let selectedPayment = 'UPI';
+    let cartData = null;
+    let appliedCoupon = null;
+
+    const CheckoutPage = {
+      async init() {
+        if (!Auth.isLoggedIn()) {
+          showToast('Please sign in to proceed with checkout.', 'info');
+          App.openAuthModal('login');
+          return;
+        }
+
+        // Check if coupon was applied on cart page
+        const storedCoupon = sessionStorage.getItem('findyours_applied_coupon');
+        if (storedCoupon) {
+          try { appliedCoupon = JSON.parse(storedCoupon); } catch (e) {}
+        }
+
+        await this.loadCart();
+        await this.loadAddresses();
+
+        try {
+          const prefs = await apiFetch('/preferences');
+          const consentEl = document.getElementById('consent-checkbox');
+          if (consentEl && prefs && prefs.default_location_consent !== undefined) {
+            consentEl.checked = Boolean(prefs.default_location_consent);
+          }
+        } catch (e) {}
+      },
+
+      async loadCart() {
+        try {
+          cartData = await apiFetch('/cart');
+          if (!cartData.items || cartData.items.length === 0) {
+            window.location.href = '/cart.html';
+            return;
+          }
+
+          const previewEl = document.getElementById('checkout-items-preview');
+          previewEl.innerHTML = cartData.items.map(i => `
+            <div style="display: flex; justify-content: space-between; font-size: 0.8125rem; margin-bottom: 0.4rem;">
+              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;">${i.quantity}x ${i.name}</span>
+              <span style="font-weight: 600;">${formatCurrency(i.line_total)}</span>
+            </div>
+          `).join('');
+
+          const discountAmount = appliedCoupon ? appliedCoupon.discount_amount : 0;
+          const total = cartData.subtotal + cartData.delivery_charge + cartData.gst - discountAmount;
+
+          document.getElementById('co-subtotal').textContent = formatCurrency(cartData.subtotal);
+          document.getElementById('co-shipping').textContent = cartData.delivery_charge === 0 ? 'FREE' : formatCurrency(cartData.delivery_charge);
+          document.getElementById('co-gst').textContent = formatCurrency(cartData.gst);
+
+          if (appliedCoupon) {
+            document.getElementById('co-coupon-row').style.display = 'flex';
+            document.getElementById('co-coupon-code').textContent = appliedCoupon.code;
+            document.getElementById('co-discount').textContent = `-${formatCurrency(appliedCoupon.discount_amount)}`;
+          }
+
+          document.getElementById('co-total').textContent = formatCurrency(total);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async loadAddresses() {
+        try {
+          const addresses = await apiFetch('/addresses');
+          const list = document.getElementById('saved-addresses-list');
+
+          if (!addresses || addresses.length === 0) {
+            list.innerHTML = `
+              <div style="padding: 1rem; color: var(--text-muted); font-size: 0.875rem;">
+                No saved address found. Please add a new delivery address below.
+              </div>
+            `;
+            this.toggleNewAddressForm(true);
+            return;
+          }
+
+          list.innerHTML = addresses.map((addr, idx) => {
+            const isSelected = idx === 0;
+            if (isSelected) selectedAddressId = addr.id;
+
+            return `
+              <div class="address-card ${isSelected ? 'selected' : ''}" onclick="CheckoutPage.selectAddress(${addr.id}, this)">
+                <input type="radio" name="addr-radio" ${isSelected ? 'checked' : ''} style="margin-top: 3px; accent-color: var(--primary);">
+                <div>
+                  <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">${addr.label}</div>
+                  <div style="font-size: 0.875rem; color: var(--text-muted); margin-top: 0.2rem;">${addr.full_address}</div>
+                  <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">📍 Coordinates: (${addr.latitude}, ${addr.longitude})</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      selectAddress(id, el) {
+        selectedAddressId = id;
+        document.querySelectorAll('.address-card').forEach(c => c.classList.remove('selected'));
+        if (el) {
+          el.classList.add('selected');
+          const radio = el.querySelector('input[type="radio"]');
+          if (radio) radio.checked = true;
+        }
+      },
+
+      toggleNewAddressForm(forceOpen = false) {
+        const form = document.getElementById('new-address-form');
+        form.style.display = forceOpen || form.style.display === 'none' ? 'block' : 'none';
+      },
+
+      async saveNewAddress() {
+        const label = document.getElementById('new-addr-label').value.trim();
+        const full_address = document.getElementById('new-addr-full').value.trim();
+        const latitude = document.getElementById('new-addr-lat').value;
+        const longitude = document.getElementById('new-addr-lng').value;
+
+        if (!full_address) {
+          showToast('Please enter full delivery address.', 'error');
+          return;
+        }
+
+        try {
+          const res = await apiFetch('/addresses', {
+            method: 'POST',
+            body: JSON.stringify({ label, full_address, latitude, longitude, is_default: 1 })
+          });
+          showToast('New address saved!', 'success');
+          this.toggleNewAddressForm(false);
+          await this.loadAddresses();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      selectPaymentTab(method) {
+        selectedPayment = method;
+        ['UPI', 'CARD', 'COD'].forEach(m => {
+          document.getElementById(`tab-btn-${m}`).classList.toggle('active', m === method);
+          document.getElementById(`payment-panel-${m}`).style.display = m === method ? 'block' : 'none';
+        });
+      },
+
+      simulatePaymentFailure() {
+        showToast('Simulated Payment Gateway Error: 504 Gateway Timeout / Card Declined. Order was not placed.', 'error');
+      },
+
+      async placeOrder() {
+        if (!selectedAddressId) {
+          showToast('Please select or add a delivery address.', 'error');
+          return;
+        }
+
+        const shareLocationConsent = document.getElementById('consent-checkbox').checked ? 1 : 0;
+        const btn = document.getElementById('place-order-btn');
+        btn.disabled = true;
+        btn.textContent = 'Processing Order...';
+
+        try {
+          const res = await apiFetch('/orders/checkout', {
+            method: 'POST',
+            body: JSON.stringify({
+              addressId: selectedAddressId,
+              paymentMethod: selectedPayment,
+              couponCode: appliedCoupon ? appliedCoupon.code : null,
+              shareLocationConsent
+            })
+          });
+
+          showToast('Order confirmed and saved to database!', 'success');
+          sessionStorage.removeItem('findyours_applied_coupon');
+          App.loadUserState();
+
+          setTimeout(() => {
+            window.location.href = `/track-order.html?id=${res.orderId}`;
+          }, 600);
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Confirm & Place Order →';
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      CheckoutPage.init();
+    });
+  </script>
+</body>
+</html>

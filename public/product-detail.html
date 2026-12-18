@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 3rem;
+      margin-bottom: 3.5rem;
+    }
+    .detail-img-wrap {
+      background-color: var(--bg-muted);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: sticky;
+      top: 100px;
+    }
+    .detail-img-wrap img {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+    }
+    .review-item {
+      padding: 1.25rem 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .star-select span {
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: color 0.15s ease;
+    }
+    .star-select span.selected, .star-select span.hovered {
+      color: #f59e0b;
+    }
+    @media (max-width: 860px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+      .detail-img-wrap {
+        position: static;
+      }
+      .detail-img-wrap img {
+        height: 350px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Breadcrumb -->
+      <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: var(--text-muted);">Home</a> &gt; 
+        <a href="/products.html" style="color: var(--text-muted);">Products</a> &gt; 
+        <span id="breadcrumb-category">Category</span> &gt; 
+        <span id="breadcrumb-name" style="color: var(--text-main); font-weight: 600;">Product</span>
+      </div>
+
+      <!-- Detail Grid -->
+      <div class="detail-grid">
+        <!-- Image Preview -->
+        <div class="detail-img-wrap">
+          <img id="detail-image" src="" alt="Product Image">
+        </div>
+
+        <!-- Product Info -->
+        <div>
+          <span id="detail-category" class="product-category-tag" style="font-size: 0.8125rem;">Category</span>
+          <h1 id="detail-name" style="font-size: 2rem; font-weight: 800; line-height: 1.25; margin-bottom: 0.75rem; color: var(--text-main);">
+            Loading...
+          </h1>
+
+          <!-- Ratings & Stock Badge -->
+          <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 700; font-size: 1.1rem;">
+              <span>★</span>
+              <span id="detail-rating">4.8</span>
+              <span id="detail-review-count" style="color: var(--text-muted); font-size: 0.875rem; font-weight: 400;">(0 reviews)</span>
+            </div>
+            <span style="color: var(--border-color);">|</span>
+            <div id="detail-stock-status">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Pricing Section -->
+          <div style="background-color: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: baseline; gap: 0.75rem;">
+              <span id="detail-final-price" style="font-size: 2rem; font-weight: 800; color: var(--text-main);">₹0</span>
+              <span id="detail-mrp" style="font-size: 1.1rem; color: var(--text-muted); text-decoration: line-through;">₹0</span>
+              <span id="detail-discount-tag" class="badge" style="background-color: var(--danger); color: #fff; font-size: 0.8125rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm);">0% OFF</span>
+            </div>
+            <div style="font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.35rem;">
+              Inclusive of all taxes • 18% GST itemized at checkout
+            </div>
+          </div>
+
+          <!-- Expiry Date (if applicable) -->
+          <div id="detail-expiry-row" style="font-size: 0.875rem; margin-bottom: 1rem; color: var(--text-muted); display: none;">
+            ⏳ Best Before / Expiry: <strong id="detail-expiry" style="color: var(--text-main);"></strong>
+          </div>
+
+          <!-- Description -->
+          <div style="margin-bottom: 2rem;">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-main);">Product Overview</h3>
+            <p id="detail-description" style="color: var(--text-muted); line-height: 1.7; font-size: 0.95rem;">
+              Description loading...
+            </p>
+          </div>
+
+          <!-- Action Controls (Quantity + Add to Cart / Out of Stock Notify) -->
+          <div id="action-controls-area">
+            <!-- Dynamic button area -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer Reviews & Submission Section -->
+      <section class="card" style="margin-bottom: 3rem;">
+        <div class="section-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+          <h2 class="section-title">Verified Customer Reviews</h2>
+          <button class="btn btn-outline btn-sm" onclick="ProductDetail.toggleReviewForm()">Write a Review</button>
+        </div>
+
+        <!-- Write Review Form Modal / Collapse -->
+        <div id="write-review-card" style="display: none; background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 2rem;">
+          <h4 style="font-weight: 700; margin-bottom: 0.75rem;">Write Your Honest Review</h4>
+          <form onsubmit="ProductDetail.submitReview(event)">
+            <div class="form-group">
+              <label class="form-label">Your Rating</label>
+              <div class="star-select" id="star-picker">
+                <span data-val="1">★</span>
+                <span data-val="2">★</span>
+                <span data-val="3">★</span>
+                <span data-val="4">★</span>
+                <span data-val="5">★</span>
+              </div>
+              <input type="hidden" id="review-rating-val" value="5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Review Comments</label>
+              <textarea id="review-comment" class="form-control" rows="3" placeholder="How was the product quality, packaging, and experience?" required></textarea>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="submit" class="btn btn-primary">Submit Review</button>
+              <button type="button" class="btn btn-secondary" onclick="ProductDetail.toggleReviewForm()">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Reviews List -->
+        <div id="reviews-list">
+          <div style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading reviews...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let currentProduct = null;
+    let selectedQuantity = 1;
+
+    const ProductDetail = {
+      async init() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+
+        if (!id) {
+          window.location.href = '/products.html';
+          return;
+        }
+
+        try {
+          currentProduct = await apiFetch(`/products/${id}`);
+          this.render();
+          this.initStarPicker();
+        } catch (err) {
+          showToast(err.message, 'error');
+          setTimeout(() => window.location.href = '/products.html', 1500);
+        }
+      },
+
+      render() {
+        const p = currentProduct;
+        document.title = `${p.name} - Find Your's`;
+
+        document.getElementById('breadcrumb-category').textContent = p.category_name;
+        document.getElementById('breadcrumb-name').textContent = p.name;
+        document.getElementById('detail-image').src = p.image_url;
+        document.getElementById('detail-image').alt = p.name;
+        document.getElementById('detail-category').textContent = p.category_name;
+        document.getElementById('detail-name').textContent = p.name;
+        document.getElementById('detail-rating').textContent = p.rating.toFixed(1);
+        document.getElementById('detail-review-count').textContent = `(${p.reviews ? p.reviews.length : 0} reviews)`;
+        document.getElementById('detail-final-price').textContent = formatCurrency(p.final_price);
+        document.getElementById('detail-description').textContent = p.description;
+
+        if (p.discount_percent > 0) {
+          document.getElementById('detail-mrp').textContent = formatCurrency(p.price);
+          document.getElementById('detail-discount-tag').textContent = `${p.discount_percent}% OFF`;
+        } else {
+          document.getElementById('detail-mrp').style.display = 'none';
+          document.getElementById('detail-discount-tag').style.display = 'none';
+        }
+
+        if (p.expiry_date) {
+          document.getElementById('detail-expiry-row').style.display = 'block';
+          document.getElementById('detail-expiry').textContent = p.expiry_date;
+        }
+
+        // Stock status & action area
+        const stockEl = document.getElementById('detail-stock-status');
+        const actionArea = document.getElementById('action-controls-area');
+
+        if (p.stock > 0) {
+          stockEl.innerHTML = `<span style="background: var(--success-light); color: var(--success-text); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 700;">In Stock (${p.stock} units)</span>`;
+          
+          actionArea.innerHTML = `
+            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface);">
+                <button type="button" class="btn btn-secondary" style="border: none; border-radius: 0; padding: 0.6rem 1rem;" onclick="ProductDetail.changeQty(-1)">-</button>
+                <span id="qty-display" style="padding: 0 1rem; font-weight: 700;">1</span>
+                <button type="button" class="btn btn-secondary" style="border: none; border-radius: 0; padding: 0.6rem 1rem;" onclick="ProductDetail.changeQty(1)">+</button>
+              </div>
+              <button class="btn btn-primary btn-lg" style="flex: 1; min-width: 180px;" onclick="ProductDetail.addToCart()">
+                Add to Cart
+              </button>
+              <button class="btn btn-secondary btn-lg" onclick="App.toggleWishlist(${p.id}, this)">
+                ${p.is_wishlisted ? '❤️ Saved' : '🤍 Wishlist'}
+              </button>
+            </div>
+            <button class="btn btn-outline btn-block btn-lg" onclick="ProductDetail.buyNow()">
+              Buy Now & Checkout
+            </button>
+          `;
+        } else {
+          stockEl.innerHTML = `<span style="background: var(--danger-light); color: var(--danger-text); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 700;">Out of Stock</span>`;
+          
+          actionArea.innerHTML = `
+            <div style="background-color: var(--danger-light); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+              <h4 style="color: var(--danger-text); font-weight: 700; margin-bottom: 0.25rem;">Currently Unavailable</h4>
+              <p style="color: var(--danger-text); font-size: 0.875rem; margin-bottom: 1rem;">
+                This product is currently sold out. Tap below to receive an instant notification as soon as fresh stock arrives.
+              </p>
+              <button class="btn btn-primary btn-lg btn-block" onclick="ProductDetail.notifyMe()">
+                🔔 Notify Me When Available
+              </button>
+            </div>
+            <button class="btn btn-secondary btn-block" onclick="App.toggleWishlist(${p.id}, this)">
+              ${p.is_wishlisted ? '❤️ Saved in Wishlist' : '🤍 Save in Wishlist for Later'}
+            </button>
+          `;
+        }
+
+        // Render Reviews
+        this.renderReviews();
+      },
+
+      changeQty(delta) {
+        selectedQuantity = Math.max(1, Math.min(currentProduct.stock, selectedQuantity + delta));
+        document.getElementById('qty-display').textContent = selectedQuantity;
+      },
+
+      async addToCart() {
+        await App.addToCart(currentProduct.id, selectedQuantity);
+      },
+
+      async buyNow() {
+        await App.addToCart(currentProduct.id, selectedQuantity);
+        window.location.href = '/checkout.html';
+      },
+
+      async notifyMe() {
+        if (!Auth.isLoggedIn()) {
+          showToast('Please sign in to register for stock alerts.', 'info');
+          App.openAuthModal('login');
+          return;
+        }
+
+        try {
+          const res = await apiFetch(`/products/${currentProduct.id}/notify`, { method: 'POST' });
+          showToast(res.message, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      renderReviews() {
+        const list = document.getElementById('reviews-list');
+        const reviews = currentProduct.reviews || [];
+
+        if (reviews.length === 0) {
+          list.innerHTML = `
+            <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+              No reviews yet. Be the first to share your experience with this item!
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = reviews.map(r => `
+          <div class="review-item">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+              <div style="font-weight: 700; color: var(--text-main);">${r.user_name}</div>
+              <div style="font-size: 0.8125rem; color: var(--text-muted);">${new Date(r.created_at).toLocaleDateString()}</div>
+            </div>
+            <div style="color: var(--accent); font-size: 0.9rem; margin-bottom: 0.5rem;">
+              ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}
+            </div>
+            <p style="color: var(--text-main); font-size: 0.9rem; line-height: 1.5;">${r.comment || 'Verified Purchase'}</p>
+          </div>
+        `).join('');
+      },
+
+      toggleReviewForm() {
+        if (!Auth.isLoggedIn()) {
+          showToast('Please sign in to write a review.', 'info');
+          App.openAuthModal('login');
+          return;
+        }
+        const card = document.getElementById('write-review-card');
+        card.style.display = card.style.display === 'none' ? 'block' : 'none';
+      },
+
+      initStarPicker() {
+        const stars = document.querySelectorAll('#star-picker span');
+        stars.forEach(s => {
+          s.addEventListener('click', () => {
+            const val = parseInt(s.dataset.val, 10);
+            document.getElementById('review-rating-val').value = val;
+            stars.forEach(other => {
+              other.classList.toggle('selected', parseInt(other.dataset.val, 10) <= val);
+            });
+          });
+        });
+        // Select 5 by default
+        stars.forEach(s => s.classList.add('selected'));
+      },
+
+      async submitReview(e) {
+        e.preventDefault();
+        const rating = document.getElementById('review-rating-val').value;
+        const comment = document.getElementById('review-comment').value;
+
+        try {
+          const res = await apiFetch(`/products/${currentProduct.id}/reviews`, {
+            method: 'POST',
+            body: JSON.stringify({ rating, comment })
+          });
+
+          showToast(res.message, 'success');
+          this.toggleReviewForm();
+          // Reload product details to show updated reviews and average
+          currentProduct = await apiFetch(`/products/${currentProduct.id}`);
+          this.render();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ProductDetail.init();
+    });
+  </script>
+</body>
+</html>

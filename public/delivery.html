@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Executive Portal - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    .delivery-layout {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    .assigned-order-item {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .assigned-order-item:hover {
+      border-color: var(--primary);
+    }
+    .assigned-order-item.active {
+      border-color: var(--primary);
+      background-color: var(--primary-light);
+    }
+    .custom-map-marker {
+      background: #2563eb;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .custom-map-marker.delivery { background: #059669; }
+    .custom-map-marker.customer { background: #dc2626; }
+    @media (max-width: 900px) {
+      .delivery-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Portal Top Banner -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <span class="badge" style="background: #059669; color: #fff; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; text-transform: uppercase;">Delivery Partner App</span>
+          <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-main); margin-top: 0.25rem;">
+            Assigned Deliveries
+          </h1>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary btn-sm" onclick="DeliveryApp.refresh()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <div class="delivery-layout">
+        <!-- Assigned Orders Sidebar -->
+        <div>
+          <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-main);">
+            Your Assigned Orders (<span id="assigned-count">0</span>)
+          </h3>
+          <div id="assigned-orders-list">
+            <div style="padding: 2rem; text-align: center; color: var(--text-muted);">Loading assigned orders...</div>
+          </div>
+        </div>
+
+        <!-- Active Order Navigation & Live Map View -->
+        <div>
+          <div id="no-order-selected" class="card" style="text-align: center; padding: 4rem 1.5rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🛵</div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Select an Assigned Order</h3>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">
+              Click an order from the left to view customer contact details, live coordinates, and dispatch actions.
+            </p>
+          </div>
+
+          <div id="active-order-panel" style="display: none;">
+            <!-- Customer & Delivery Action Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <div style="font-size: 0.8125rem; color: var(--text-muted);">Delivery for:</div>
+                  <h3 id="del-cust-name" style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">--</h3>
+                  <div id="del-cust-address" style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.2rem; max-width: 450px;">--</div>
+                </div>
+
+                <!-- Call Customer Button -->
+                <a id="del-call-btn" href="tel:" class="btn btn-primary btn-lg" style="background-color: #059669; border-color: #059669;">
+                  📞 Call Customer
+                </a>
+              </div>
+
+              <!-- Status Action Controls -->
+              <div style="display: flex; gap: 0.75rem; border-top: 1px solid var(--border-light); padding-top: 1rem; flex-wrap: wrap;">
+                <button id="del-mark-delivered-btn" class="btn btn-success" onclick="DeliveryApp.markAsDelivered()">
+                  ✅ Mark as Delivered
+                </button>
+                <button id="del-simulate-btn" class="btn btn-primary" onclick="DeliveryApp.simulateMovement()">
+                  🚀 Simulate Movement to Customer
+                </button>
+              </div>
+            </div>
+
+            <!-- Real-time Map -->
+            <div class="card" style="padding: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <h4 style="font-weight: 700;">🛰️ Live Navigation Map</h4>
+                <span id="del-location-status" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;"></span>
+              </div>
+              <div id="delivery-map" style="height: 420px; border-radius: var(--radius-md); border: 1px solid var(--border-color);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Socket.io Client -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let assignedOrders = [];
+    let selectedOrder = null;
+    let delMap = null;
+    let custMarker = null;
+    let delMarker = null;
+    let delRouteLine = null;
+    let socket = null;
+
+    const DeliveryApp = {
+      async init() {
+        const user = Auth.getUser();
+        if (!user || user.role !== 'delivery') {
+          alert('Access Denied: You must be logged in as a Delivery Partner. Switching demo role...');
+          await switchDemoRole('delivery');
+          return;
+        }
+
+        if (typeof io !== 'undefined') {
+          socket = io();
+        }
+
+        await this.refresh();
+      },
+
+      async refresh() {
+        try {
+          assignedOrders = await apiFetch('/delivery/orders');
+          this.renderList();
+
+          if (assignedOrders.length > 0 && !selectedOrder) {
+            this.selectOrder(assignedOrders[0].id);
+          }
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      renderList() {
+        document.getElementById('assigned-count').textContent = assignedOrders.length;
+        const list = document.getElementById('assigned-orders-list');
+
+        if (!assignedOrders || assignedOrders.length === 0) {
+          list.innerHTML = `
+            <div class="card" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+              No deliveries currently assigned to you.
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = assignedOrders.map(o => `
+          <div class="assigned-order-item ${selectedOrder && selectedOrder.id === o.id ? 'active' : ''}" onclick="DeliveryApp.selectOrder(${o.id})">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+              <strong style="color: var(--text-main);">Order #${o.id}</strong>
+              <span class="status-pill ${o.order_status.replace(/\s+/g, '-')}">${o.order_status}</span>
+            </div>
+            <div style="font-weight: 600; font-size: 0.9rem; color: var(--text-main);">${o.customer_name}</div>
+            <div style="font-size: 0.8125rem; color: var(--text-muted); margin: 0.2rem 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              📍 ${o.full_address}
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8125rem; margin-top: 0.5rem; border-top: 1px solid var(--border-light); padding-top: 0.35rem;">
+              <span>Total: <strong>${formatCurrency(o.total)}</strong></span>
+              <span style="color: ${o.share_location_consent ? 'var(--success)' : 'var(--text-muted)'}; font-weight: 600;">
+                ${o.share_location_consent ? '🛰️ Live Consent' : '📍 Static Pin'}
+              </span>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      selectOrder(orderId) {
+        selectedOrder = assignedOrders.find(o => o.id === orderId);
+        if (!selectedOrder) return;
+
+        this.renderList();
+
+        document.getElementById('no-order-selected').style.display = 'none';
+        document.getElementById('active-order-panel').style.display = 'block';
+
+        document.getElementById('del-cust-name').textContent = selectedOrder.customer_name;
+        document.getElementById('del-cust-address').textContent = selectedOrder.full_address;
+        document.getElementById('del-call-btn').href = `tel:${selectedOrder.customer_phone || ''}`;
+
+        const isDelivered = selectedOrder.order_status === 'Delivered';
+        document.getElementById('del-mark-delivered-btn').disabled = isDelivered;
+        document.getElementById('del-simulate-btn').disabled = isDelivered;
+
+        if (socket) {
+          socket.emit('join_order_room', { orderId: selectedOrder.id });
+        }
+
+        this.initDeliveryMap();
+      },
+
+      initDeliveryMap() {
+        const o = selectedOrder;
+        const custLat = o.customer_live_location ? o.customer_live_location.latitude : (o.address_lat || 12.9716);
+        const custLng = o.customer_live_location ? o.customer_live_location.longitude : (o.address_lng || 77.6412);
+
+        const delLat = custLat - 0.012;
+        const delLng = custLng - 0.014;
+
+        if (delMap) {
+          delMap.remove();
+        }
+
+        delMap = L.map('delivery-map').setView([custLat, custLng], 14);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(delMap);
+
+        const custIcon = L.divIcon({
+          className: 'custom-map-marker customer',
+          html: '🏠',
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+        custMarker = L.marker([custLat, custLng], { icon: custIcon })
+          .addTo(delMap)
+          .bindPopup(`<strong>${o.customer_name}</strong><br>${o.full_address}`);
+
+        const delIcon = L.divIcon({
+          className: 'custom-map-marker delivery',
+          html: '🛵',
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+        delMarker = L.marker([delLat, delLng], { icon: delIcon })
+          .addTo(delMap)
+          .bindPopup(`<strong>Your Location (Delivery Partner)</strong>`);
+
+        delRouteLine = L.polyline([[delLat, delLng], [custLat, custLng]], {
+          color: '#059669',
+          weight: 4,
+          dashArray: '8, 8'
+        }).addTo(delMap);
+
+        const bounds = L.latLngBounds([[custLat, custLng], [delLat, delLng]]);
+        delMap.fitBounds(bounds, { padding: [50, 50] });
+
+        // Listen for live location updates from Socket.io
+        if (socket) {
+          socket.off('location_updated');
+          socket.on('location_updated', (data) => {
+            if (data.userType === 'delivery' && delMarker) {
+              delMarker.setLatLng([data.latitude, data.longitude]);
+              if (custMarker && delRouteLine) {
+                const cPos = custMarker.getLatLng();
+                delRouteLine.setLatLngs([[data.latitude, data.longitude], [cPos.lat, cPos.lng]]);
+              }
+            } else if (data.userType === 'customer' && custMarker) {
+              custMarker.setLatLng([data.latitude, data.longitude]);
+            }
+          });
+        }
+      },
+
+      simulateMovement() {
+        if (!socket || !selectedOrder) return;
+        socket.emit('start_simulation', { orderId: selectedOrder.id });
+        showToast('Movement simulation broadcasted on map!', 'success');
+      },
+
+      async markAsDelivered() {
+        if (!confirm(`Mark Order #${selectedOrder.id} as Delivered?`)) return;
+
+        try {
+          const res = await apiFetch(`/delivery/orders/${selectedOrder.id}/delivered`, { method: 'POST' });
+          showToast(res.message, 'success');
+          await this.refresh();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      DeliveryApp.init();
+    });
+  </script>
+</body>
+</html>

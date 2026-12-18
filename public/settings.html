@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .settings-layout {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    .settings-nav {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 0.75rem;
+      position: sticky;
+      top: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .settings-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-align: left;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .settings-nav-btn:hover {
+      background: var(--bg-hover);
+    }
+    .settings-nav-btn.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .settings-section {
+      display: none;
+    }
+    .settings-section.active {
+      display: block;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .toggle-row:last-of-type {
+      border-bottom: none;
+    }
+    .toggle-switch {
+      width: 44px;
+      height: 24px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.9rem;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+    }
+    .theme-card:hover {
+      border-color: var(--primary);
+    }
+    .theme-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+    .theme-preview-swatch {
+      height: 54px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    @media (max-width: 820px) {
+      .settings-layout {
+        grid-template-columns: 1fr;
+      }
+      .settings-nav {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .settings-nav-btn {
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <div style="max-width: 1020px; margin: 0 auto 1.75rem;">
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+          Settings & Preferences
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.875rem;">
+          Manage your Find Your's account, appearance theme, notifications, privacy, and security.
+        </p>
+      </div>
+
+      <div class="settings-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="settings-nav">
+          <button class="settings-nav-btn active" onclick="SettingsPage.switchSection('account', this)">👤 Account Details</button>
+          <button class="settings-nav-btn" onclick="SettingsPage.switchSection('appearance', this)">🎨 Appearance & Theme</button>
+          <button class="settings-nav-btn" onclick="SettingsPage.switchSection('notifications', this)">🔔 Notifications & Privacy</button>
+          <button class="settings-nav-btn" onclick="SettingsPage.switchSection('security', this)">🔒 Security & Password</button>
+          <a href="/profile.html" class="settings-nav-btn" style="text-decoration: none;">📍 Saved Addresses &rarr;</a>
+        </aside>
+
+        <!-- Content Panels -->
+        <div>
+          <!-- 1. Account Details -->
+          <section id="sec-account" class="settings-section active card">
+            <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.35rem;">Account Details</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+              Update your display name and contact phone number saved in the database.
+            </p>
+            <form onsubmit="SettingsPage.saveProfile(event)">
+              <div class="form-group">
+                <label class="form-label" for="set-name">Full Name</label>
+                <input type="text" id="set-name" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="set-email">Email Address</label>
+                <input type="email" id="set-email" class="form-control" disabled style="opacity: 0.75; cursor: not-allowed;">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="set-phone">Phone Number</label>
+                <input type="tel" id="set-phone" class="form-control" placeholder="+91 98765 43210">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Account Role</label>
+                <input type="text" id="set-role" class="form-control" disabled style="text-transform: uppercase; font-weight: 700; opacity: 0.8;">
+              </div>
+              <button type="submit" class="btn btn-primary">Save Account Changes</button>
+            </form>
+          </section>
+
+          <!-- 2. Appearance & Theme -->
+          <section id="sec-appearance" class="settings-section card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.5rem;">
+              <div>
+                <h2 style="font-size: 1.2rem; font-weight: 700;">Appearance & Site Background</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">
+                  Changes sync across all your devices automatically.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="ThemeManager.resetToDefault()">
+                🔄 Reset to Default White
+              </button>
+            </div>
+
+            <div class="theme-mini-grid">
+              <div class="theme-card" data-theme="theme-white" onclick="ThemeManager.setTheme('theme-white')">
+                <div class="theme-preview-swatch" style="background: #ffffff; color: #0f172a;">#FFFFFF</div>
+                <strong style="font-size: 0.85rem;">Pure White (Default)</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-dark" onclick="ThemeManager.setTheme('theme-dark')">
+                <div class="theme-preview-swatch" style="background: #0b1120; color: #f8fafc;">Dark</div>
+                <strong style="font-size: 0.85rem;">Midnight Charcoal</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-soft-blue" onclick="ThemeManager.setTheme('theme-soft-blue')">
+                <div class="theme-preview-swatch" style="background: #f0f7ff; color: #0c4a6e;">Blue</div>
+                <strong style="font-size: 0.85rem;">Soft Blue Horizon</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-warm-beige" onclick="ThemeManager.setTheme('theme-warm-beige')">
+                <div class="theme-preview-swatch" style="background: #faf6f0; color: #292524;">Sand</div>
+                <strong style="font-size: 0.85rem;">Warm Cozy Sand</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-emerald" onclick="ThemeManager.setTheme('theme-emerald')">
+                <div class="theme-preview-swatch" style="background: #f0fdf4; color: #064e3b;">Emerald</div>
+                <strong style="font-size: 0.85rem;">Mint Emerald</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-pattern-geo" onclick="ThemeManager.setTheme('theme-pattern-geo')">
+                <div class="theme-preview-swatch" style="background-color: #f8fafc; background-image: radial-gradient(#94a3b8 1.2px, transparent 1.2px); background-size: 12px 12px; color: #0f172a;">Dots</div>
+                <strong style="font-size: 0.85rem;">Geometric Pattern</strong>
+              </div>
+              <div class="theme-card" data-theme="theme-gradient-mesh" onclick="ThemeManager.setTheme('theme-gradient-mesh')">
+                <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #fef2f2 0%, #f0fdf4 50%, #eff6ff 100%); color: #0f172a;">Mesh</div>
+                <strong style="font-size: 0.85rem;">Pastel Mesh</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Notifications & Privacy -->
+          <section id="sec-notifications" class="settings-section card">
+            <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.35rem;">Notifications & Delivery Privacy</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+              Control in-app notifications and default checkout location-sharing preferences.
+            </p>
+
+            <div class="toggle-row">
+              <div>
+                <strong style="display: block; font-size: 0.92rem;">Order Status Updates</strong>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Receive in-app alerts when orders are packed, out for delivery, or delivered.</span>
+              </div>
+              <input type="checkbox" id="pref-notify-orders" class="toggle-switch" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong style="display: block; font-size: 0.92rem;">Back-in-Stock Alerts</strong>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Notify me when wishlisted or out-of-stock products are restocked.</span>
+              </div>
+              <input type="checkbox" id="pref-notify-stock" class="toggle-switch" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong style="display: block; font-size: 0.92rem;">Coupons & Promotional Offers</strong>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Receive updates on festive discounts and flash sales.</span>
+              </div>
+              <input type="checkbox" id="pref-notify-promos" class="toggle-switch" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong style="display: block; font-size: 0.92rem;">Default Live Location Sharing at Checkout</strong>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Pre-check live location consent for faster doorstep delivery (active only while Out for Delivery).</span>
+              </div>
+              <input type="checkbox" id="pref-location-consent" class="toggle-switch" checked>
+            </div>
+
+            <div style="margin-top: 1.25rem;">
+              <button type="button" class="btn btn-primary" onclick="SettingsPage.savePreferences()">Save Preferences</button>
+            </div>
+          </section>
+
+          <!-- 4. Security & Password -->
+          <section id="sec-security" class="settings-section card">
+            <h2 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.35rem;">Security & Password</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+              Update your account password. All passwords are encrypted with bcrypt.
+            </p>
+            <form onsubmit="SettingsPage.changePassword(event)">
+              <div class="form-group">
+                <label class="form-label" for="sec-cur-pass">Current Password</label>
+                <input type="password" id="sec-cur-pass" class="form-control" required placeholder="Enter current password">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sec-new-pass">New Password</label>
+                <input type="password" id="sec-new-pass" class="form-control" required minlength="6" placeholder="Minimum 6 characters">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sec-confirm-pass">Confirm New Password</label>
+                <input type="password" id="sec-confirm-pass" class="form-control" required minlength="6" placeholder="Re-enter new password">
+              </div>
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </form>
+
+            <div style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <strong style="font-size: 0.9rem;">Session Management</strong>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Sign out of Find Your's on this browser.</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" onclick="Auth.logout()">Sign Out</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    const SettingsPage = {
+      async init() {
+        try {
+          const [me, prefs] = await Promise.all([
+            apiFetch('/auth/me'),
+            apiFetch('/preferences')
+          ]);
+
+          if (me && me.user) {
+            document.getElementById('set-name').value = me.user.name || '';
+            document.getElementById('set-email').value = me.user.email || '';
+            document.getElementById('set-phone').value = me.user.phone || '';
+            document.getElementById('set-role').value = me.user.role || 'customer';
+          }
+
+          if (prefs) {
+            document.getElementById('pref-notify-orders').checked = prefs.notify_orders !== false;
+            document.getElementById('pref-notify-stock').checked = prefs.notify_stock !== false;
+            document.getElementById('pref-notify-promos').checked = prefs.notify_promos !== false;
+            document.getElementById('pref-location-consent').checked = prefs.default_location_consent !== false;
+          }
+
+          const currentTheme = ThemeManager.getCurrentTheme();
+          document.querySelectorAll('.theme-card').forEach(card => {
+            card.classList.toggle('active', card.dataset.theme === currentTheme);
+          });
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      switchSection(name, btn) {
+        document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.settings-nav-btn').forEach(b => b.classList.remove('active'));
+        const sec = document.getElementById(`sec-${name}`);
+        if (sec) sec.classList.add('active');
+        if (btn) btn.classList.add('active');
+      },
+
+      async saveProfile(e) {
+        e.preventDefault();
+        const name = document.getElementById('set-name').value.trim();
+        const phone = document.getElementById('set-phone').value.trim();
+        try {
+          const res = await apiFetch('/auth/profile', {
+            method: 'PUT',
+            body: JSON.stringify({ name, phone })
+          });
+          Auth.setUser(res.user);
+          showToast(res.message, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async savePreferences() {
+        const payload = {
+          notify_orders: document.getElementById('pref-notify-orders').checked,
+          notify_stock: document.getElementById('pref-notify-stock').checked,
+          notify_promos: document.getElementById('pref-notify-promos').checked,
+          default_location_consent: document.getElementById('pref-location-consent').checked
+        };
+        try {
+          const res = await apiFetch('/preferences', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          showToast(res.message, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async changePassword(e) {
+        e.preventDefault();
+        const currentPassword = document.getElementById('sec-cur-pass').value;
+        const newPassword = document.getElementById('sec-new-pass').value;
+        const confirmPass = document.getElementById('sec-confirm-pass').value;
+
+        if (newPassword !== confirmPass) {
+          showToast('New passwords do not match.', 'error');
+          return;
+        }
+
+        try {
+          const res = await apiFetch('/auth/change-password', {
+            method: 'PUT',
+            body: JSON.stringify({ currentPassword, newPassword })
+          });
+          showToast(res.message, 'success');
+          e.target.reset();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      SettingsPage.init();
+    });
+  </script>
+</body>
+</html>

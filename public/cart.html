@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .cart-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 2rem;
+      align-items: start;
+    }
+    .cart-item {
+      display: flex;
+      gap: 1.25rem;
+      padding: 1.25rem 0;
+      border-bottom: 1px solid var(--border-light);
+      align-items: center;
+    }
+    .cart-item:last-child {
+      border-bottom: none;
+    }
+    .cart-item img {
+      width: 90px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-muted);
+    }
+    .cart-item-details {
+      flex: 1;
+    }
+    .cart-summary-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      position: sticky;
+      top: 100px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .summary-row.total {
+      border-top: 1px solid var(--border-color);
+      padding-top: 1rem;
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    @media (max-width: 860px) {
+      .cart-layout {
+        grid-template-columns: 1fr;
+      }
+      .cart-summary-box {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <h1 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--text-main);">
+        Shopping Cart (<span id="cart-total-qty">0</span> items)
+      </h1>
+
+      <div class="cart-layout" id="cart-container">
+        <!-- Cart Items List -->
+        <div class="card" style="padding: 1rem 1.5rem;">
+          <div id="cart-items-list">
+            <div style="text-align: center; padding: 3rem; color: var(--text-muted);">Loading cart from SQLite...</div>
+          </div>
+        </div>
+
+        <!-- Summary & Coupon Sidebar -->
+        <div>
+          <div class="cart-summary-box">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">Order Summary</h3>
+            
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span id="summary-subtotal" style="font-weight: 600; color: var(--text-main);">₹0</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Fee</span>
+              <span id="summary-shipping">₹40</span>
+            </div>
+            <div class="summary-row">
+              <span>GST (18%)</span>
+              <span id="summary-gst">₹0</span>
+            </div>
+            <div class="summary-row" id="summary-coupon-row" style="display: none; color: var(--success); font-weight: 600;">
+              <span>Coupon Discount</span>
+              <span id="summary-discount">-₹0</span>
+            </div>
+
+            <!-- Coupon Input -->
+            <div style="margin: 1.25rem 0; padding: 1rem 0; border-top: 1px dashed var(--border-color); border-bottom: 1px dashed var(--border-color);">
+              <label class="form-label" style="font-size: 0.8125rem;">Have a Coupon?</label>
+              <div style="display: flex; gap: 0.5rem;">
+                <input type="text" id="coupon-input" class="form-control" placeholder="e.g. WELCOME50" style="text-transform: uppercase;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="CartPage.applyCoupon()">Apply</button>
+              </div>
+              <div id="coupon-feedback" style="font-size: 0.75rem; margin-top: 0.35rem;"></div>
+            </div>
+
+            <div class="summary-row total">
+              <span>Estimated Total</span>
+              <span id="summary-total" style="color: var(--primary);">₹0</span>
+            </div>
+
+            <a href="/checkout.html" id="checkout-btn" class="btn btn-primary btn-block btn-lg" style="margin-top: 1.25rem;">
+              Proceed to Checkout &rarr;
+            </a>
+
+            <div style="margin-top: 1rem; text-align: center; font-size: 0.75rem; color: var(--text-muted);">
+              🔒 Safe & Secure 256-bit Encrypted Checkout
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let appliedCoupon = null;
+    let cartData = null;
+
+    const CartPage = {
+      async init() {
+        if (!Auth.isLoggedIn()) {
+          document.getElementById('cart-container').innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+              <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Your Cart is Waiting!</h3>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Sign in to view items saved in your real SQLite database cart.</p>
+              <button class="btn btn-primary" onclick="App.openAuthModal('login')">Sign In to Continue</button>
+            </div>
+          `;
+          return;
+        }
+
+        await this.loadCart();
+      },
+
+      async loadCart() {
+        try {
+          cartData = await apiFetch('/cart');
+          this.render();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      render() {
+        document.getElementById('cart-total-qty').textContent = cartData.total_items;
+        const list = document.getElementById('cart-items-list');
+
+        if (!cartData.items || cartData.items.length === 0) {
+          document.getElementById('cart-container').innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">🛍️</div>
+              <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Your Cart is Empty</h3>
+              <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Looks like you haven't added anything to your cart yet.</p>
+              <a href="/products.html" class="btn btn-primary">Start Shopping &rarr;</a>
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = cartData.items.map(item => `
+          <div class="cart-item">
+            <img src="${item.image_url}" alt="${item.name}">
+            <div class="cart-item-details">
+              <span class="product-category-tag" style="font-size: 0.75rem;">${item.category_name}</span>
+              <h4 style="font-size: 1rem; font-weight: 600; margin: 0.2rem 0 0.4rem; color: var(--text-main);">
+                <a href="/product-detail.html?id=${item.product_id}" style="color: inherit;">${item.name}</a>
+              </h4>
+              <div style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">
+                ${formatCurrency(item.unit_price)}
+                ${item.discount_percent > 0 ? `<small style="color: var(--text-muted); text-decoration: line-through; font-weight: 400; margin-left: 0.4rem;">${formatCurrency(item.price)}</small>` : ''}
+              </div>
+            </div>
+            
+            <!-- Quantity controls -->
+            <div style="display: flex; align-items: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-surface);">
+              <button class="btn btn-secondary btn-sm" style="border: none; padding: 0.3rem 0.6rem; border-radius: 0;" onclick="CartPage.updateQty(${item.product_id}, ${item.quantity - 1})">-</button>
+              <span style="padding: 0 0.75rem; font-size: 0.875rem; font-weight: 700;">${item.quantity}</span>
+              <button class="btn btn-secondary btn-sm" style="border: none; padding: 0.3rem 0.6rem; border-radius: 0;" onclick="CartPage.updateQty(${item.product_id}, ${item.quantity + 1})">+</button>
+            </div>
+
+            <!-- Line Total -->
+            <div style="width: 90px; text-align: right; font-weight: 800; font-size: 1rem; color: var(--text-main);">
+              ${formatCurrency(item.line_total)}
+            </div>
+
+            <!-- Remove Button -->
+            <button class="action-btn" title="Remove item" onclick="CartPage.removeItem(${item.product_id})" style="color: var(--danger);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+            </button>
+          </div>
+        `).join('');
+
+        // Update Summary Calculations
+        const discountAmount = appliedCoupon ? appliedCoupon.discount_amount : 0;
+        const total = cartData.subtotal + cartData.delivery_charge + cartData.gst - discountAmount;
+
+        document.getElementById('summary-subtotal').textContent = formatCurrency(cartData.subtotal);
+        document.getElementById('summary-shipping').textContent = cartData.delivery_charge === 0 ? 'FREE' : formatCurrency(cartData.delivery_charge);
+        document.getElementById('summary-gst').textContent = formatCurrency(cartData.gst);
+        
+        if (appliedCoupon) {
+          document.getElementById('summary-coupon-row').style.display = 'flex';
+          document.getElementById('summary-discount').textContent = `-${formatCurrency(appliedCoupon.discount_amount)}`;
+        } else {
+          document.getElementById('summary-coupon-row').style.display = 'none';
+        }
+
+        document.getElementById('summary-total').textContent = formatCurrency(total);
+      },
+
+      async updateQty(productId, newQty) {
+        try {
+          await apiFetch('/cart/update', {
+            method: 'PUT',
+            body: JSON.stringify({ productId, quantity: newQty })
+          });
+          await this.loadCart();
+          App.loadUserState();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async removeItem(productId) {
+        try {
+          await apiFetch(`/cart/remove/${productId}`, { method: 'DELETE' });
+          showToast('Item removed from cart.', 'info');
+          await this.loadCart();
+          App.loadUserState();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async applyCoupon() {
+        const code = document.getElementById('coupon-input').value.trim();
+        const fb = document.getElementById('coupon-feedback');
+
+        if (!code) {
+          fb.innerHTML = `<span style="color: var(--danger);">Please enter a coupon code.</span>`;
+          return;
+        }
+
+        try {
+          const res = await apiFetch('/coupons/validate', {
+            method: 'POST',
+            body: JSON.stringify({ code, subtotal: cartData.subtotal })
+          });
+
+          appliedCoupon = res.coupon;
+          sessionStorage.setItem('findyours_applied_coupon', JSON.stringify(res.coupon));
+          fb.innerHTML = `<span style="color: var(--success); font-weight: 600;">${res.message}</span>`;
+          this.render();
+        } catch (err) {
+          appliedCoupon = null;
+          sessionStorage.removeItem('findyours_applied_coupon');
+          fb.innerHTML = `<span style="color: var(--danger);">${err.message}</span>`;
+          this.render();
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      CartPage.init();
+    });
+  </script>
+</body>
+</html>

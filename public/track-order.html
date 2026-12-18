@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Order Tracking - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    .tracking-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 2rem;
+      align-items: start;
+    }
+    .custom-map-marker {
+      background: #2563eb;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .custom-map-marker.delivery {
+      background: #059669;
+    }
+    .custom-map-marker.customer {
+      background: #dc2626;
+    }
+    @media (max-width: 900px) {
+      .tracking-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Breadcrumb & Header -->
+      <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+            <a href="/orders.html" style="color: var(--text-muted);">Orders</a> &gt; <span>Live Tracking</span>
+          </div>
+          <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-main);">
+            Order #<span id="order-id-display">--</span>
+          </h1>
+          <p id="order-time-display" style="font-size: 0.875rem; color: var(--text-muted);"></p>
+        </div>
+
+        <!-- Presentation Movement Simulation Button -->
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <button id="simulate-movement-btn" class="btn btn-primary" onclick="Tracker.startMovementSimulation()">
+            🚀 Simulate Movement (Presentation Demo)
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Order Stepper -->
+      <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+        <div class="tracking-stepper" id="tracking-stepper">
+          <div class="step-item" id="step-Placed">
+            <div class="step-circle">1</div>
+            <div class="step-label">Order Placed</div>
+          </div>
+          <div class="step-item" id="step-Packed">
+            <div class="step-circle">2</div>
+            <div class="step-label">Packed</div>
+          </div>
+          <div class="step-item" id="step-Out for Delivery">
+            <div class="step-circle">3</div>
+            <div class="step-label">Out for Delivery</div>
+          </div>
+          <div class="step-item" id="step-Delivered">
+            <div class="step-circle">4</div>
+            <div class="step-label">Delivered</div>
+          </div>
+        </div>
+
+        <div id="status-live-banner" style="background-color: var(--primary-light); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1.25rem; font-size: 0.875rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-size: 1.25rem;" id="status-emoji">📦</span>
+            <span id="status-message">Loading status from SQLite...</span>
+          </div>
+          <div id="live-distance-indicator" style="font-weight: 700; color: var(--primary);">
+            <!-- Distance & ETA -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tracking Grid (Map & Order Breakdown) -->
+      <div class="tracking-grid">
+        <!-- Interactive Leaflet Map -->
+        <div class="card" style="padding: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 style="font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;">
+              <span>🗺️ Live Route Map</span>
+              <span id="map-consent-badge" style="font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); font-weight: 600;"></span>
+            </h3>
+            <button class="btn btn-secondary btn-sm" onclick="Tracker.recenterMap()">Recenter</button>
+          </div>
+          
+          <div id="tracking-map"></div>
+
+          <div style="margin-top: 0.75rem; display: flex; gap: 1.5rem; font-size: 0.8125rem; color: var(--text-muted); justify-content: center;">
+            <div style="display: flex; align-items: center; gap: 0.4rem;">
+              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #059669;"></span>
+              <span>Delivery Partner (Live GPS)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.4rem;">
+              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #dc2626;"></span>
+              <span>Your Delivery Location</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Info Card -->
+        <div>
+          <!-- Delivery Boy Info Card -->
+          <div class="card" id="delivery-partner-card" style="margin-bottom: 1.5rem; display: none;">
+            <h4 style="font-weight: 700; margin-bottom: 0.75rem;">Delivery Executive</h4>
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 700;">
+                  🛵
+                </div>
+                <div>
+                  <div id="delivery-boy-name" style="font-weight: 700; color: var(--text-main);">Raj Delivery</div>
+                  <div style="font-size: 0.8125rem; color: var(--text-muted);">Verified Delivery Partner</div>
+                </div>
+              </div>
+              <a id="call-delivery-btn" href="tel:" class="btn btn-secondary btn-sm" style="color: var(--primary);">
+                📞 Call
+              </a>
+            </div>
+          </div>
+
+          <!-- Order Summary Card -->
+          <div class="card">
+            <h4 style="font-weight: 700; margin-bottom: 1rem;">Order Details</h4>
+            
+            <div style="font-size: 0.875rem; margin-bottom: 1rem;">
+              <div style="font-weight: 600; color: var(--text-muted); margin-bottom: 0.2rem;">Delivery Address</div>
+              <div id="dest-address-text" style="color: var(--text-main); line-height: 1.4;">--</div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-light); padding-top: 1rem; margin-bottom: 1rem;">
+              <div style="font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; font-size: 0.8125rem;">Items in Order</div>
+              <div id="order-items-list" style="font-size: 0.875rem;">
+                <!-- Items list -->
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-light); padding-top: 0.75rem; font-size: 0.875rem;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                <span style="color: var(--text-muted);">Subtotal</span>
+                <span id="dt-subtotal">₹0</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                <span style="color: var(--text-muted);">GST & Shipping</span>
+                <span id="dt-gst-ship">₹0</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-muted);">Discount</span>
+                <span id="dt-discount">-₹0</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--border-color); padding-top: 0.5rem;">
+                <span>Total Paid</span>
+                <span id="dt-total" style="color: var(--primary);">₹0</span>
+              </div>
+            </div>
+
+            <!-- Actions (Cancel / Return) -->
+            <div id="order-actions-area" style="margin-top: 1.5rem;">
+              <!-- Dynamic buttons -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Socket.io Client -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let orderData = null;
+    let map = null;
+    let customerMarker = null;
+    let deliveryMarker = null;
+    let routeLine = null;
+    let socket = null;
+
+    const Tracker = {
+      async init() {
+        const params = new URLSearchParams(window.location.search);
+        const orderId = params.get('id');
+
+        if (!orderId) {
+          window.location.href = '/orders.html';
+          return;
+        }
+
+        try {
+          orderData = await apiFetch(`/orders/${orderId}`);
+          this.renderOrderDetails();
+          this.initMap();
+          this.initSocket();
+        } catch (err) {
+          showToast(err.message, 'error');
+          setTimeout(() => window.location.href = '/orders.html', 1500);
+        }
+      },
+
+      renderOrderDetails() {
+        const o = orderData;
+        document.getElementById('order-id-display').textContent = o.id;
+        document.getElementById('order-time-display').textContent = `Placed on ${new Date(o.created_at).toLocaleString()}`;
+        document.getElementById('dest-address-text').textContent = o.full_address;
+
+        // Stepper updates
+        const steps = ['Placed', 'Packed', 'Out for Delivery', 'Delivered'];
+        const currentIdx = steps.indexOf(o.order_status);
+
+        steps.forEach((s, i) => {
+          const el = document.getElementById(`step-${s}`);
+          if (el) {
+            el.classList.remove('active', 'completed');
+            if (i < currentIdx) el.classList.add('completed');
+            if (i === currentIdx) el.classList.add('active');
+          }
+        });
+
+        // Banner status & message
+        const statusMsg = document.getElementById('status-message');
+        const statusEmoji = document.getElementById('status-emoji');
+
+        if (o.order_status === 'Placed') {
+          statusEmoji.textContent = '📝';
+          statusMsg.textContent = 'Your order has been received and is being prepared by our fulfillment team.';
+        } else if (o.order_status === 'Packed') {
+          statusEmoji.textContent = '📦';
+          statusMsg.textContent = 'Your items are packed and awaiting delivery partner pickup.';
+        } else if (o.order_status === 'Out for Delivery') {
+          statusEmoji.textContent = '🛵';
+          statusMsg.textContent = 'Your package is out for delivery! Real-time GPS location sharing is active.';
+        } else if (o.order_status === 'Delivered') {
+          statusEmoji.textContent = '🎉';
+          statusMsg.textContent = 'Order successfully delivered! Live tracking session has ended.';
+        } else if (o.order_status === 'Cancelled') {
+          statusEmoji.textContent = '❌';
+          statusMsg.textContent = 'This order was cancelled.';
+        }
+
+        // Map consent badge
+        const badge = document.getElementById('map-consent-badge');
+        if (o.share_location_consent) {
+          badge.style.background = 'var(--success-light)';
+          badge.style.color = 'var(--success-text)';
+          badge.textContent = 'Live GPS Consent Granted';
+        } else {
+          badge.style.background = 'var(--bg-muted)';
+          badge.style.color = 'var(--text-muted)';
+          badge.textContent = 'Using Static Address Pin';
+        }
+
+        // Delivery partner card
+        const partnerCard = document.getElementById('delivery-partner-card');
+        if (o.delivery_boy_name) {
+          partnerCard.style.display = 'block';
+          document.getElementById('delivery-boy-name').textContent = o.delivery_boy_name;
+          if (o.delivery_boy_phone) {
+            document.getElementById('call-delivery-btn').href = `tel:${o.delivery_boy_phone}`;
+          }
+        } else {
+          partnerCard.style.display = 'none';
+        }
+
+        // Items list
+        document.getElementById('order-items-list').innerHTML = (o.items || []).map(i => `
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+            <span>${i.quantity}x ${i.name}</span>
+            <span style="font-weight: 600;">${formatCurrency(i.price_at_purchase * i.quantity)}</span>
+          </div>
+        `).join('');
+
+        document.getElementById('dt-subtotal').textContent = formatCurrency(o.subtotal);
+        document.getElementById('dt-gst-ship').textContent = formatCurrency((o.gst || 0) + (o.delivery_charge || 0));
+        document.getElementById('dt-discount').textContent = `-${formatCurrency(o.discount || 0)}`;
+        document.getElementById('dt-total').textContent = formatCurrency(o.total);
+
+        // Actions
+        const actionsArea = document.getElementById('order-actions-area');
+        if (o.order_status === 'Placed' || o.order_status === 'Packed') {
+          actionsArea.innerHTML = `
+            <button class="btn btn-outline btn-block btn-sm" style="color: var(--danger); border-color: var(--danger);" onclick="Tracker.cancelOrder()">
+              Cancel Order
+            </button>
+          `;
+        } else if (o.order_status === 'Delivered') {
+          actionsArea.innerHTML = `
+            <button class="btn btn-secondary btn-block btn-sm" onclick="Tracker.requestReturn()">
+              Initiate Return / Refund
+            </button>
+          `;
+        } else {
+          actionsArea.innerHTML = '';
+        }
+      },
+
+      initMap() {
+        const o = orderData;
+        const custLat = (o.live_locations && o.live_locations.customer) ? o.live_locations.customer.latitude : (o.address_lat || 12.9716);
+        const custLng = (o.live_locations && o.live_locations.customer) ? o.live_locations.customer.longitude : (o.address_lng || 77.6412);
+
+        const deliveryLat = (o.live_locations && o.live_locations.delivery) ? o.live_locations.delivery.latitude : (custLat - 0.012);
+        const deliveryLng = (o.live_locations && o.live_locations.delivery) ? o.live_locations.delivery.longitude : (custLng - 0.014);
+
+        map = L.map('tracking-map').setView([custLat, custLng], 14);
+
+        // OpenStreetMap Tile Layer (Free, no API key)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        // Customer Marker
+        const customerIcon = L.divIcon({
+          className: 'custom-map-marker customer',
+          html: '🏠',
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+        customerMarker = L.marker([custLat, custLng], { icon: customerIcon })
+          .addTo(map)
+          .bindPopup(`<strong>Delivery Destination</strong><br>${o.full_address}`);
+
+        // Delivery Boy Marker
+        const deliveryIcon = L.divIcon({
+          className: 'custom-map-marker delivery',
+          html: '🛵',
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+        deliveryMarker = L.marker([deliveryLat, deliveryLng], { icon: deliveryIcon })
+          .addTo(map)
+          .bindPopup(`<strong>Delivery Executive</strong><br>${o.delivery_boy_name || 'Raj Delivery'}`);
+
+        // Connecting dashed route line
+        routeLine = L.polyline([[deliveryLat, deliveryLng], [custLat, custLng]], {
+          color: '#2563eb',
+          weight: 4,
+          opacity: 0.8,
+          dashArray: '8, 8'
+        }).addTo(map);
+
+        // Fit bounds to show both markers
+        const bounds = L.latLngBounds([[custLat, custLng], [deliveryLat, deliveryLng]]);
+        map.fitBounds(bounds, { padding: [50, 50] });
+
+        this.calculateDistance(deliveryLat, deliveryLng, custLat, custLng);
+      },
+
+      calculateDistance(lat1, lon1, lat2, lon2) {
+        // Haversine formula
+        const R = 6371; // km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const d = R * c; // km
+        
+        const distanceKm = d.toFixed(2);
+        const estimatedMinutes = Math.max(2, Math.round(d * 4)); // estimated at ~15km/h city speed
+
+        const indicator = document.getElementById('live-distance-indicator');
+        if (orderData.order_status === 'Out for Delivery') {
+          indicator.innerHTML = `📍 <strong>${distanceKm} km away</strong> • Est. Arrival: ~<strong>${estimatedMinutes} mins</strong>`;
+        } else if (orderData.order_status === 'Delivered') {
+          indicator.innerHTML = `✅ Arrived & Delivered`;
+        } else {
+          indicator.innerHTML = `Estimated Distance: ~${distanceKm} km`;
+        }
+      },
+
+      initSocket() {
+        if (typeof io === 'undefined') return;
+
+        socket = io();
+
+        // Join room for this order
+        socket.emit('join_order_room', { orderId: orderData.id });
+
+        // Listen for live location updates
+        socket.on('location_updated', (data) => {
+          if (data.userType === 'delivery') {
+            if (deliveryMarker) {
+              deliveryMarker.setLatLng([data.latitude, data.longitude]);
+            }
+            if (routeLine && customerMarker) {
+              const custLatLng = customerMarker.getLatLng();
+              routeLine.setLatLngs([[data.latitude, data.longitude], [custLatLng.lat, custLatLng.lng]]);
+              Tracker.calculateDistance(data.latitude, data.longitude, custLatLng.lat, custLatLng.lng);
+            }
+          } else if (data.userType === 'customer') {
+            if (customerMarker) {
+              customerMarker.setLatLng([data.latitude, data.longitude]);
+            }
+          }
+        });
+
+        // Listen for order status changes
+        socket.on('order_status_update', (data) => {
+          showToast(`Order status updated: ${data.status}`, 'info');
+          orderData.order_status = data.status;
+          Tracker.renderOrderDetails();
+        });
+
+        // Listen for simulation events
+        socket.on('simulation_status', (data) => {
+          showToast(data.message, 'info');
+        });
+      },
+
+      startMovementSimulation() {
+        if (!socket) {
+          showToast('WebSocket not connected.', 'error');
+          return;
+        }
+
+        if (orderData.order_status !== 'Out for Delivery') {
+          showToast('Setting status to "Out for Delivery" to activate live GPS tracking...', 'info');
+          // For presentation convenience, if order is Placed or Packed, let's allow presentation movement
+        }
+
+        socket.emit('start_simulation', { orderId: orderData.id });
+        showToast('🚀 Presentation movement simulation started! Delivery partner is moving on map.', 'success');
+      },
+
+      recenterMap() {
+        if (map && customerMarker && deliveryMarker) {
+          const bounds = L.latLngBounds([customerMarker.getLatLng(), deliveryMarker.getLatLng()]);
+          map.fitBounds(bounds, { padding: [50, 50] });
+        }
+      },
+
+      async cancelOrder() {
+        if (!confirm('Are you sure you want to cancel this order?')) return;
+        try {
+          const res = await apiFetch(`/orders/${orderData.id}/cancel`, { method: 'POST' });
+          showToast(res.message, 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+
+      async requestReturn() {
+        const reason = prompt('Please describe the reason for your return request:');
+        if (!reason) return;
+
+        try {
+          const res = await apiFetch(`/orders/${orderData.id}/return`, {
+            method: 'POST',
+            body: JSON.stringify({ reason })
+          });
+          showToast(res.message, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      Tracker.init();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products Catalog - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .catalog-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    .filter-sidebar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      position: sticky;
+      top: 100px;
+    }
+    .filter-group {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .filter-group:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .filter-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .filter-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .filter-option input[type="radio"],
+    .filter-option input[type="checkbox"] {
+      accent-color: var(--primary);
+    }
+    @media (max-width: 860px) {
+      .catalog-layout {
+        grid-template-columns: 1fr;
+      }
+      .filter-sidebar {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Breadcrumb & Page Header -->
+      <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+            <a href="/" style="color: var(--text-muted);">Home</a> &gt; <span>Catalog</span>
+          </div>
+          <h1 id="catalog-heading" style="font-size: 1.75rem; font-weight: 800; color: var(--text-main);">
+            All Products
+          </h1>
+          <p id="search-feedback-text" style="font-size: 0.875rem; color: var(--text-muted); display: none;"></p>
+        </div>
+
+        <!-- Sorting -->
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <label style="font-size: 0.875rem; font-weight: 600; color: var(--text-muted);">Sort by:</label>
+          <select id="sort-select" class="form-control" style="width: auto; padding: 0.4rem 0.8rem;" onchange="Catalog.applyFilters()">
+            <option value="newest">Newest Arrivals</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="popularity">Popularity / Top Rated</option>
+            <option value="discount">Biggest Discount</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Catalog Layout -->
+      <div class="catalog-layout">
+        <!-- Sidebar Filters -->
+        <aside class="filter-sidebar">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1rem; font-weight: 700;">Filters</h3>
+            <button class="btn btn-sm btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="Catalog.resetFilters()">Clear All</button>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="filter-group">
+            <div class="filter-title">Category</div>
+            <label class="filter-option">
+              <input type="radio" name="filter-category" value="" checked onchange="Catalog.applyFilters()">
+              <span>All Categories</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-category" value="Books" onchange="Catalog.applyFilters()">
+              <span>Books</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-category" value="Cosmetics" onchange="Catalog.applyFilters()">
+              <span>Cosmetics</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-category" value="Food" onchange="Catalog.applyFilters()">
+              <span>Food</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-category" value="Daily Essentials" onchange="Catalog.applyFilters()">
+              <span>Daily Essentials</span>
+            </label>
+          </div>
+
+          <!-- Price Range Filter -->
+          <div class="filter-group">
+            <div class="filter-title">Max Price (₹)</div>
+            <input type="range" id="price-slider" min="100" max="2000" step="50" value="2000" style="width: 100%; accent-color: var(--primary);" oninput="Catalog.handlePriceSlider(this.value)" onchange="Catalog.applyFilters()">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.35rem;">
+              <span>₹100</span>
+              <span id="price-slider-val" style="font-weight: 700; color: var(--primary);">₹2,000</span>
+            </div>
+          </div>
+
+          <!-- Rating Filter -->
+          <div class="filter-group">
+            <div class="filter-title">Customer Rating</div>
+            <label class="filter-option">
+              <input type="radio" name="filter-rating" value="" checked onchange="Catalog.applyFilters()">
+              <span>All Ratings</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-rating" value="4.8" onchange="Catalog.applyFilters()">
+              <span>4.8★ & above</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-rating" value="4.5" onchange="Catalog.applyFilters()">
+              <span>4.5★ & above</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="filter-rating" value="4.0" onchange="Catalog.applyFilters()">
+              <span>4.0★ & above</span>
+            </label>
+          </div>
+
+          <!-- In Stock Toggle -->
+          <div class="filter-group">
+            <div class="filter-title">Availability</div>
+            <label class="filter-option">
+              <input type="checkbox" id="filter-stock" onchange="Catalog.applyFilters()">
+              <span>In Stock Only</span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- Product Grid & Results Area -->
+        <section>
+          <div id="product-count-badge" style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Showing products...
+          </div>
+          <div class="products-grid" id="catalog-products-grid">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted);">
+              Loading catalog from SQLite...
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    const Catalog = {
+      async init() {
+        const params = new URLSearchParams(window.location.search);
+        const search = params.get('search');
+        const category = params.get('category');
+        const featured = params.get('featured');
+
+        if (search) {
+          const searchInput = document.getElementById('global-search-input');
+          if (searchInput) searchInput.value = search;
+          document.getElementById('catalog-heading').textContent = `Search results for "${search}"`;
+          const fb = document.getElementById('search-feedback-text');
+          fb.textContent = `Showing matched items from database.`;
+          fb.style.display = 'block';
+        } else if (category) {
+          document.getElementById('catalog-heading').textContent = `${category} Catalog`;
+          const radio = document.querySelector(`input[name="filter-category"][value="${category}"]`);
+          if (radio) radio.checked = true;
+        }
+
+        this.applyFilters();
+      },
+
+      handlePriceSlider(val) {
+        document.getElementById('price-slider-val').textContent = `₹${parseInt(val).toLocaleString('en-IN')}`;
+      },
+
+      async applyFilters() {
+        const params = new URLSearchParams(window.location.search);
+        const search = params.get('search') || '';
+        
+        const selectedCatEl = document.querySelector('input[name="filter-category"]:checked');
+        const category = selectedCatEl ? selectedCatEl.value : '';
+
+        const maxPrice = document.getElementById('price-slider').value;
+
+        const selectedRatingEl = document.querySelector('input[name="filter-rating"]:checked');
+        const minRating = selectedRatingEl ? selectedRatingEl.value : '';
+
+        const inStock = document.getElementById('filter-stock').checked;
+        const sort = document.getElementById('sort-select').value;
+
+        let queryUrl = `/products?maxPrice=${maxPrice}&sort=${sort}&limit=100`;
+        if (search) queryUrl += `&search=${encodeURIComponent(search)}`;
+        if (category) queryUrl += `&category=${encodeURIComponent(category)}`;
+        if (minRating) queryUrl += `&minRating=${minRating}`;
+        if (inStock) queryUrl += `&inStock=1`;
+
+        try {
+          const res = await apiFetch(queryUrl);
+          const grid = document.getElementById('catalog-products-grid');
+          const countBadge = document.getElementById('product-count-badge');
+
+          countBadge.textContent = `Found ${res.count} products`;
+
+          if (res.products && res.products.length > 0) {
+            grid.innerHTML = res.products.map(p => {
+              const finalPrice = Math.round(p.price * (1 - p.discount_percent / 100));
+              const isOutOfStock = p.stock <= 0;
+              return `
+                <div class="product-card">
+                  <div class="product-card-img-wrap" onclick="window.location.href='/product-detail.html?id=${p.id}'" style="cursor: pointer;">
+                    <img src="${p.image_url}" alt="${p.name}" loading="lazy">
+                    ${p.discount_percent > 0 ? `<span class="product-discount-badge">${p.discount_percent}% OFF</span>` : ''}
+                    <button class="product-wishlist-btn ${p.is_wishlisted ? 'active' : ''}" onclick="event.stopPropagation(); App.toggleWishlist(${p.id}, this)">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="${p.is_wishlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                    </button>
+                  </div>
+                  <div class="product-card-body">
+                    <span class="product-category-tag">${p.category_name}</span>
+                    <h3 class="product-title" onclick="window.location.href='/product-detail.html?id=${p.id}'" style="cursor: pointer;">${p.name}</h3>
+                    <div class="product-rating">
+                      <span>★ ${p.rating.toFixed(1)}</span>
+                      <span style="color: var(--text-muted); font-size: 0.75rem;">• ${p.stock > 0 ? `${p.stock} in stock` : '<span style="color: var(--danger); font-weight: 600;">Out of Stock</span>'}</span>
+                    </div>
+                    <div class="product-pricing">
+                      <span class="final-price">${formatCurrency(finalPrice)}</span>
+                      ${p.discount_percent > 0 ? `<span class="mrp-price">${formatCurrency(p.price)}</span>` : ''}
+                    </div>
+                    <div class="product-card-actions">
+                      ${isOutOfStock ? `
+                        <button class="btn btn-secondary btn-block btn-sm" onclick="window.location.href='/product-detail.html?id=${p.id}'">Notify Me</button>
+                      ` : `
+                        <button class="btn btn-primary btn-block btn-sm" onclick="App.addToCart(${p.id})">Add to Cart</button>
+                      `}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            grid.innerHTML = `
+              <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1.5rem; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: var(--radius-lg);">
+                <div style="font-size: 3rem; margin-bottom: 0.75rem;">🔍</div>
+                <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-main);">No results found</h3>
+                <p style="color: var(--text-muted); max-width: 420px; margin: 0 auto 1.5rem; font-size: 0.875rem;">
+                  We couldn't find any products matching your current filters or search query in the database.
+                </p>
+                <button class="btn btn-primary" onclick="Catalog.resetFilters()">Clear Filters & Reset</button>
+              </div>
+            `;
+          }
+        } catch (err) {
+          console.error('Error applying filters:', err);
+        }
+      },
+
+      resetFilters() {
+        window.history.replaceState({}, '', '/products.html');
+        document.getElementById('catalog-heading').textContent = 'All Products';
+        const fb = document.getElementById('search-feedback-text');
+        if (fb) fb.style.display = 'none';
+
+        const searchInput = document.getElementById('global-search-input');
+        if (searchInput) searchInput.value = '';
+
+        const allCatRadio = document.querySelector('input[name="filter-category"][value=""]');
+        if (allCatRadio) allCatRadio.checked = true;
+
+        const slider = document.getElementById('price-slider');
+        slider.value = 2000;
+        document.getElementById('price-slider-val').textContent = '₹2,000';
+
+        const allRatingRadio = document.querySelector('input[name="filter-rating"][value=""]');
+        if (allRatingRadio) allRatingRadio.checked = true;
+
+        document.getElementById('filter-stock').checked = false;
+        document.getElementById('sort-select').value = 'newest';
+
+        this.applyFilters();
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      Catalog.init();
+    });
+  </script>
+</body>
+</html>

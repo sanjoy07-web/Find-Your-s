@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us - Find Your's</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="main-content">
+    <div class="container" style="max-width: 820px; margin: 0 auto;">
+      <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">Contact Customer Support</h1>
+      <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 2rem;">We are here to assist with your orders and deliveries.</p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 2rem;">
+        <div class="card">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem;">Get in Touch</h3>
+          <div style="margin-bottom: 1rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Customer Care Line</div>
+            <div style="font-weight: 700; color: var(--primary); margin-top: 0.2rem;">+91 98765 00000</div>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Email Support</div>
+            <div style="font-weight: 600; margin-top: 0.2rem;">support@findyours.com</div>
+          </div>
+          <div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Headquarters</div>
+            <div style="color: var(--text-main); font-size: 0.875rem; margin-top: 0.2rem; line-height: 1.5;">
+              100ft Road, Indiranagar, Bengaluru, Karnataka 560038
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem;">Send a Message</h3>
+          <form onsubmit="event.preventDefault(); showToast('Thank you! Your message has been received by our support team.', 'success'); this.reset();">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" class="form-control" required placeholder="Alex Customer">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control" required placeholder="name@example.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Message / Inquiry</label>
+              <textarea class="form-control" rows="3" required placeholder="How can we help you?"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/preferences.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
