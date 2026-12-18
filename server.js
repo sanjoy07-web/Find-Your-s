@@ -9,6 +9,7 @@ const { Server } = require('socket.io');
 const { initSchema } = require('./src/db/database');
 const { JWT_SECRET } = require('./src/middleware/auth');
 const { setupLocationSocket } = require('./src/sockets/locationSocket');
+const { seed } = require('./src/db/seed');
 
 // Route modules
 const authRoutes = require('./src/routes/auth');
@@ -131,6 +132,7 @@ const PORT = process.env.PORT || 3000;
 async function startServer() {
   try {
     await initSchema();
+    await seed();
     server.listen(PORT, () => {
       console.log(`====================================================`);
       console.log(`  Find Your's Server running at http://localhost:${PORT}`);
